@@ -1,6 +1,7 @@
 import { Community } from "@/components/landing/Community";
 import { Hero } from "@/components/landing/Hero";
 import { RookFeature } from "@/components/landing/RookFeature";
+import { WalterFeature } from "@/components/landing/WalterFeature";
 import { LandingStyles } from "@/components/landing/LandingStyles";
 import { BringYourKeys, BuiltOnSupabase, Footer, Guards, Showcase } from "@/components/landing/Sections";
 import { sans } from "@/components/landing/styles";
@@ -18,6 +19,7 @@ export default function Home() {
       <Hero ad={ad} />
       <main>
         <RookFeature />
+        <WalterFeature />
         <Showcase ad={ad} />
         <Community />
         <Guards />
