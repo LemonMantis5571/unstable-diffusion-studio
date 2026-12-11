@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { ExternalLink, Film, ImageUp, Loader2, Upload, Wand2 } from "lucide-react"
+import { ExternalLink, Film, ImageUp, Loader2, Sparkles, Upload, Wand2 } from "lucide-react"
 import { toast } from "sonner"
 import { functionError, signedUrls, supabase, useRealtimeRefetch, useSession } from "@/lib/supabase"
 import type { Ad, Asset, AssetKind } from "@/lib/types"
@@ -20,6 +20,8 @@ export default function AdPage() {
   const [caption, setCaption] = useState("")
   const [generating, setGenerating] = useState(false)
   const [uploading, setUploading] = useState<AssetKind | null>(null)
+  const [making, setMaking] = useState<AssetKind | null>(null)
+  const [imagesLeft, setImagesLeft] = useState(0)
 
   const load = useCallback(async () => {
     if (!id) return
@@ -38,8 +40,9 @@ export default function AdPage() {
   useEffect(() => { if (ad) setCaption(ad.caption ?? "") }, [ad?.id, ad?.caption]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     supabase.rpc("my_keys").then(({ data }) => {
-      const k = (data ?? {}) as { kling_last4?: string | null; free_video_available?: boolean }
+      const k = (data ?? {}) as { kling_last4?: string | null; free_video_available?: boolean; images_used?: number }
       setLast4(k.kling_last4 ?? null)
+      setImagesLeft(Math.max(0, IMAGE_LIMIT - (k.images_used ?? 0)))
       setFreeLeft(!!k.free_video_available)
     })
   }, [assets.length])
@@ -94,6 +97,19 @@ export default function AdPage() {
     load()
   }
 
+  async function makeImage(kind: "sheet" | "screen") {
+    if (!ad) return
+    setMaking(kind)
+    toast.message(kind === "sheet" ? "Drawing your character sheet. About a minute." : "Drawing your reference. About a minute.")
+    const { data, error } = await supabase.functions.invoke("make-image", { body: { ad_id: ad.id, kind } })
+    setMaking(null)
+    if (error) return toast.error(await functionError(error))
+    if (data?.error) return toast.error(String(data.error))
+    if (typeof data?.left === "number") setImagesLeft(data.left)
+    toast.success(kind === "sheet" ? "Character sheet ready" : "Reference ready")
+    load()
+  }
+
   async function generate() {
     if (!ad) return
     setGenerating(true)
@@ -145,10 +161,19 @@ export default function AdPage() {
 
       <section className="grid gap-6 md:grid-cols-2">
         <RefCard title="Character sheet" asset={sheet} url={sheet?.path ? urls[sheet.path] : undefined}
-          busy={uploading === "sheet"} onFile={(f) => upload("sheet", f)} />
+          busy={uploading === "sheet"} onFile={(f) => upload("sheet", f)}
+          making={making === "sheet"} canMake={!!ad.prompts?.sheet_prompt && imagesLeft > 0 && !making}
+          onMake={() => makeImage("sheet")} />
         <RefCard title="Screen reference" asset={screen} url={screen?.path ? urls[screen.path] : undefined}
-          busy={uploading === "screen"} onFile={(f) => upload("screen", f)} />
+          busy={uploading === "screen"} onFile={(f) => upload("screen", f)}
+          making={making === "screen"} canMake={!!ad.brief?.reference?.trim() && imagesLeft > 0 && !making}
+          onMake={() => makeImage("screen")} />
       </section>
+      <p className="-mt-6 text-sm text-muted-foreground">
+        {imagesLeft > 0
+          ? `Generate with AI draws it for you from the prompts. ${imagesLeft} AI image${imagesLeft === 1 ? "" : "s"} left on us.`
+          : "You've used your AI images. Upload your own: any image works."}
+      </p>
 
       <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -251,27 +276,39 @@ function FilePick({ accept, onFile, children }: {
   )
 }
 
-function RefCard({ title, asset, url, busy, onFile }: {
+const IMAGE_LIMIT = 4
+
+function RefCard({ title, asset, url, busy, onFile, making, canMake, onMake }: {
   title: string; asset?: Asset; url?: string; busy: boolean; onFile: (f: File) => void
+  making: boolean; canMake: boolean; onMake: () => void
 }) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="grid aspect-video place-items-center bg-background">
-        {url ? <img src={url} alt={title} className="size-full object-contain" />
+        {making ? (
+          <div className="text-center text-sm text-muted-foreground">
+            <Loader2 className="mx-auto mb-2 animate-spin" />Drawing it. About a minute.
+          </div>
+        ) : url ? <img src={url} alt={title} className="size-full object-contain" />
           : <ImageUp className="size-6 text-muted-foreground" />}
       </div>
-      <div className="flex items-center justify-between gap-3 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div>
           <p className="font-medium">{title}</p>
           <p className="text-xs text-muted-foreground">{asset ? "Latest upload shown" : "Image, optional"}</p>
         </div>
-        <FilePick accept="image/*" onFile={onFile}>
-          {(open) => (
-            <Button variant="outline" size="sm" onClick={open} disabled={busy}>
-              {busy ? <Loader2 className="animate-spin" /> : <Upload />} {asset ? "Replace" : "Upload"}
-            </Button>
-          )}
-        </FilePick>
+        <div className="flex shrink-0 gap-2">
+          <Button variant="outline" size="sm" onClick={onMake} disabled={!canMake || making}>
+            {making ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate with AI
+          </Button>
+          <FilePick accept="image/*" onFile={onFile}>
+            {(open) => (
+              <Button variant="outline" size="sm" onClick={open} disabled={busy || making}>
+                {busy ? <Loader2 className="animate-spin" /> : <Upload />} {asset ? "Replace" : "Upload"}
+              </Button>
+            )}
+          </FilePick>
+        </div>
       </div>
     </div>
   )

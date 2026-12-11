@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Field, inputClass, textareaClass } from "@/components/app/Field"
 import { CopyButton, PromptBlock } from "@/components/app/CopyButton"
+import { QuickAd } from "@/components/app/QuickAd"
+import { cn } from "@/lib/utils"
 
 const empty: Brief = {
   product: "", what: "", character: "", joke: "", language: "English",
@@ -18,6 +20,7 @@ const empty: Brief = {
 
 export default function Studio() {
   const navigate = useNavigate()
+  const [mode, setMode] = useState<"brief" | "quick">("brief")
   const [brief, setBrief] = useState<Brief>(empty)
   const [writing, setWriting] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -61,10 +64,24 @@ export default function Studio() {
       <div>
         <h1 className="text-6xl leading-none">Studio</h1>
         <p className="mt-4 max-w-xl text-muted-foreground">
-          Describe the ad. We write the character sheet prompt, the video prompt, a title and a caption.
+          {mode === "brief"
+            ? "Describe the ad. We write the character sheet prompt, the video prompt, a title and a caption, and can draw the sheet for you."
+            : "Already have your character sheet? Upload it, say what happens, and we go straight to the video."}
         </p>
+        <div role="tablist" aria-label="How to start" className="mt-6 inline-flex rounded-full border border-border bg-card p-1">
+          {([["brief", "Start from a brief"], ["quick", "I have my images"]] as const).map(([m, label]) => (
+            <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
+              className={cn("h-10 rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {mode === "quick" ? (
+        <div className="max-w-2xl"><QuickAd /></div>
+      ) : (
       <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr]">
         <form onSubmit={write} className="space-y-6 rounded-xl border border-border bg-card p-7">
           <Field label="Product" htmlFor="product">
@@ -168,6 +185,7 @@ export default function Studio() {
           )}
         </div>
       </div>
+      )}
     </div>
   )
 }
