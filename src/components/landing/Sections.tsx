@@ -131,10 +131,13 @@ export function Showcase({ ad }: { ad: FeaturedAd | null }) {
               {ad?.videoUrl ? (
                 <video
                   src={ad.videoUrl}
+                  poster="/showcase/rook-poster.webp"
                   autoPlay
                   muted
                   loop
                   playsInline
+                  preload="auto"
+                  onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
                   className="h-full w-full object-cover"
                 />
               ) : (
