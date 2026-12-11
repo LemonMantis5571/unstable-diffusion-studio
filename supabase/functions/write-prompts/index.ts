@@ -3,7 +3,16 @@ import { guardVideo, videoPromptText, type VideoPrompt } from "../_shared/guard.
 
 const SYSTEM = `You write prompts for short character ads made with AI image and video tools.
 Return three things:
-1. sheet_prompt: an image prompt for a character turnaround sheet (front, side, back, 3/4, expressions) on a plain background, ready for an image model. Original character only: never a copyrighted or real person.
+1. sheet_prompt: a complete, ready-to-paste prompt for an image model (GPT Image, Midjourney, Nano Banana) that returns ONE landscape 3:2 CHARACTER CHEAT SHEET for this character. Write it as a layout spec, panel by panel, with exact contents:
+   - Style line first: art style matching the character (e.g. clean semi-realistic anime, cel shading, crisp lineart), dark charcoal background with subtle texture, panels with thin borders and rounded corners, bold condensed uppercase panel labels, consistent lighting.
+   - Top left: the character's NAME in large stylized lettering, "CHARACTER CHEAT SHEET" under it, and a large hero portrait (chest up, signature expression).
+   - Top right panel "BASIC INFO": NAME, AGE, BUILD, HEIGHT (metric and imperial), ROLE, filled with concrete values.
+   - Panel "COLOR PALETTE": 5 labeled swatches (hair, skin, primary outfit, secondary outfit, accent) with color names.
+   - Panel "TURNAROUND": full body front, 3/4, side, back, same pose and scale, with a height ruler.
+   - Panel "EXPRESSIONS": 5 labeled head shots (e.g. Neutral, Smirk, Laugh, Thinking, Surprised), mouths closed except the laugh.
+   - Panel "OUTFIT VARIATIONS": 4 labeled full-body outfits, the first being the outfit used in the ad.
+   - Panel "DETAILS": 6 labeled close-ups (eyes, hair, hands, signature accessory, logo or print, fabric).
+   Describe the character's face, hair, build, skin tone and signature outfit precisely and repeat the same identity in every panel. Text in the sheet: only the labels and values above, spelled exactly. No real brands unless the brief names one, no watermark. Original character only: never a copyrighted character or a real person.
 2. dialogue: the spoken lines with start/end seconds (empty if no dialogue).
 3. video: a Kling video prompt as JSON: one continuous shot, a timed timeline that covers the whole length, camera per beat, what the mouth does in every beat, a sound line and an avoid list.
 Rules:
