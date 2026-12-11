@@ -87,7 +87,7 @@ export async function writePrompts(brief: Brief) {
   const out = JSON.parse(data.choices[0].message.content);
 
   const video: VideoPrompt = guardVideo(out.video, {
-    noDialogue: !!brief.noDialogue, seconds, script, hasScreen: brief.hasScreen ?? true,
+    noDialogue: !!brief.noDialogue, seconds, script, hasScreen: brief.hasScreen ?? !!brief.reference,
   });
   const dialogue = brief.noDialogue
     ? []

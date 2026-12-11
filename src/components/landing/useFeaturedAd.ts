@@ -37,12 +37,17 @@ export function useFeaturedAd() {
           .select("id,title,caption,assets(id,kind,path,status,created_at)")
           .eq("is_public", true)
           .order("created_at", { ascending: false })
-          .limit(1);
+          .limit(20);
         if (error || !data || data.length === 0) return;
-        const row = data[0] as unknown as AdRow;
-        const take = (row.assets ?? [])
-          .filter((a) => a.kind === "take" && a.status === "ready" && a.path)
-          .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+        // Newest public ad that already has a ready take, so sharing an ad
+        // before its video finishes never blanks the hero.
+        const pick = (r: AdRow) =>
+          (r.assets ?? [])
+            .filter((a) => a.kind === "take" && a.status === "ready" && a.path)
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+        const rows = data as unknown as AdRow[];
+        const row = rows.find((r) => pick(r)) ?? rows[0];
+        const take = pick(row);
         let videoUrl: string | null = null;
         if (take?.path) {
           const { data: signed } = await supabase.storage
